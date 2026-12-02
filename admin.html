@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="ja">
 <head>
@@ -81,6 +82,7 @@ document.querySelector('#allCsv').addEventListener('click',()=>downloadCsv(''));
 document.querySelector('#trackCsv').addEventListener('click',()=>{if(trackSelect.value)downloadCsv(trackSelect.value);else status.textContent='曲を選択してください。'});
 loadResults().catch(error=>{status.textContent=error.message});
 })();
+new MutationObserver(()=>{document.querySelectorAll('.experiment-folder').forEach(folder=>{const summary=folder.querySelector('summary'),url=folder.querySelector('.url-row input')?.value;if(summary&&url&&!summary.querySelector('.participant-shortcut')){const link=document.createElement('a');link.className='participant-shortcut';link.href=url;link.target='_blank';link.rel='noopener';link.textContent='URL ';link.style.marginLeft='auto';link.addEventListener('click',event=>event.stopPropagation());summary.append(link);}})}).observe(document.querySelector('#experimentList'),{childList:true,subtree:true});
 </script>
 </body>
 </html>
