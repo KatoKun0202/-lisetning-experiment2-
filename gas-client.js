@@ -47,3 +47,19 @@ window.gasPostAndWait = async function(payload, receiptToken = payload.token) {
     }
     throw new Error('保存の確認に時間がかかっています。接続状態を確認して再試行してください。');
 };
+
+
+// Driveの共有URLは音声プレーヤーで再生できないため、GAS経由で音源データを取得してBlob URLにする。
+window.experimentAudioUrl = async function(fileId, fallbackUrl) {
+    if (!fileId) return fallbackUrl;
+    window._experimentAudioUrls = window._experimentAudioUrls || new Map();
+    if (window._experimentAudioUrls.has(fileId)) return window._experimentAudioUrls.get(fileId);
+    const result = await window.gasGet('audio', {fileId});
+    if (!result.ok || !result.base64) throw new Error(result.error || '音源データを取得できませんでした。');
+    const binary = atob(result.base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    const objectUrl = URL.createObjectURL(new Blob([bytes], {type: result.mimeType || 'audio/wav'}));
+    window._experimentAudioUrls.set(fileId, objectUrl);
+    return objectUrl;
+};
