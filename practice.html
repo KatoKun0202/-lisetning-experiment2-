@@ -654,13 +654,13 @@
                 let practiceState=null;
                 try{practiceState=JSON.parse(sessionStorage.getItem('listeningExperiment.state')||'null')}catch(error){}
                 const baselineFile=practiceState?.baselineFile||pageParams.get('base');
-                const baselineUrl=practiceState?.baselineAudioUrl||(baselineFile?`./audio/${encodeURIComponent(baselineFile)}`:audio.src);
-                if(baselineUrl){
+                const baselineFileId=practiceState?.baselineAudioFileId;const baselineUrl=practiceState?.baselineAudioUrl||(baselineFile?`./audio/${encodeURIComponent(baselineFile)}`:audio.src);
+                if(baselineUrl&&!baselineFileId){
                     audio.src=baselineUrl;
                     document.querySelector('.track-name').textContent='基準刺激'
                 }
                 // 選択範囲を試聴する音源を別に用意し、通常の再生位置を変えないようにした
-                const previewAudio=new Audio(audio.src);
+                const previewAudio=new Audio(audio.src);if(baselineFileId){experimentAudioUrl(baselineFileId,baselineUrl).then(url=>{audio.src=url;audio.load();previewAudio.src=url;previewAudio.load();document.querySelector('.track-name').textContent='基準刺激'}).catch(()=>{document.querySelector('#notice').textContent='音源を読み込めません。GASの音源API設定を確認してください。'})}
                 previewAudio.preload='auto';
                 const currentTime=document.querySelector('#currentTime'), duration=document.querySelector('#duration'), durationBadge=document.querySelector('#durationBadge'), endRuler=document.querySelector('#endRuler');
                 const timeline=document.querySelector('#timeline'), bands=document.querySelector('#bands'), draft=document.querySelector('#draft'), playhead=document.querySelector('#playhead'), previewhead=document.querySelector('#previewhead');
