@@ -38,6 +38,17 @@
                 line-height:1.55
             }
 
+            /* Baseline stimulus loading state */
+            .loading-overlay{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:24px;background:#242237ef;color:white;text-align:center}
+            .loading-overlay[hidden]{display:none}
+            .loading-card{width:min(420px,100%);padding:28px 24px;border:1px solid #ffffff38;border-radius:16px;background:#302d49}
+            .loading-spinner{width:42px;height:42px;margin:0 auto 18px;border:4px solid #ffffff45;border-top-color:white;border-radius:50%;animation:loading-spin .8s linear infinite}
+            @keyframes loading-spin{to{transform:rotate(360deg)}}
+            .loading-card h2{margin:0 0 8px;font-size:19px}
+            .loading-card p{margin:0;color:#e4e1f2}
+            .loading-retry{margin-top:18px;border:0;border-radius:8px;padding:10px 18px;background:white;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+            @media(prefers-reduced-motion:reduce){.loading-spinner{animation-duration:2s}}
+
             /* ページ全体の幅と見出し、説明文の見た目 */
             main {
                 width:min(900px, 100% - 32px);
@@ -573,6 +584,15 @@
         <script src="./gas-client.js"></script>
 </head>
     <body>
+        <!-- 音源の読み込みが終わるまで画面に表示する案内 -->
+        <div class="loading-overlay" id="loadingOverlay" role="status" aria-live="polite" aria-busy="true">
+            <div class="loading-card">
+                <div class="loading-spinner" id="loadingSpinner" aria-hidden="true"></div>
+                <h2 id="loadingTitle">基準刺激を読み込んでいます</h2>
+                <p id="loadingMessage">音源の準備が終わるまでお待ちください。</p>
+                <button class="loading-retry" id="loadingRetry" type="button" hidden>再試行</button>
+            </div>
+        </div>
         <!-- mainはこのページの中心となる実験操作画面 -->
         <main>
             <!-- 実験の題名と、参加者に読んでもらう操作説明 -->
@@ -670,7 +690,7 @@
                         previewAudio.src=url;
                         audio.load();
                         previewAudio.load()
-                    }).catch(()=>{notice.textContent='基準刺激を読み込めませんでした。ページを再読み込みしてください.'});
+                    }).catch(()=>{showLoadingError('通信を確認して、もう一度お試しください。');notice.textContent='基準刺激を読み込めませんでした.'});
                     document.querySelector('.track-name').textContent='基準刺激を読み込み中…'
                 }
                 const currentTime=document.querySelector('#currentTime'), duration=document.querySelector('#duration'), durationBadge=document.querySelector('#durationBadge'), endRuler=document.querySelector('#endRuler');
@@ -679,6 +699,14 @@
                 const practiceReturn=document.querySelector('#practiceReturn');
                 const practiceReturnText=document.querySelector('#practiceReturnText');
                 const practiceReturnLink=document.querySelector('#practiceReturnLink');
+                const loadingOverlay=document.querySelector('#loadingOverlay');
+                const loadingSpinner=document.querySelector('#loadingSpinner');
+                const loadingTitle=document.querySelector('#loadingTitle');
+                const loadingMessage=document.querySelector('#loadingMessage');
+                const loadingRetry=document.querySelector('#loadingRetry');
+                function hideLoading(){loadingOverlay.hidden=true;loadingOverlay.setAttribute('aria-busy','false')}
+                function showLoadingError(message){loadingOverlay.hidden=false;loadingOverlay.setAttribute('aria-busy','false');loadingSpinner.hidden=true;loadingTitle.textContent='基準刺激を読み込めませんでした';loadingMessage.textContent=message;loadingRetry.hidden=false}
+                loadingRetry.addEventListener('click',()=>window.location.reload());
                 if(pageParams.get('returnTo')==='response'){
                     practiceReturnText.textContent='基準刺激と操作方法の確認が終わったら、自由記述に戻ってください。';
                     practiceReturn.hidden=false
@@ -958,6 +986,7 @@
                 }
                 // 音源の長さが分かってから再生操作を有効にする
                 audio.addEventListener('loadedmetadata', ()=> {
+                    hideLoading();
                     playBtn.disabled=false;
                     seek.disabled=false;
                     render()
@@ -991,7 +1020,7 @@
                 audio.addEventListener('ended', ()=>playBtn.textContent='再生');
                 audio.addEventListener('error', ()=> {
                     durationBadge.textContent='音源を読み込めません';
-                    notice.textContent='音源を読み込めませんでした。ページを再読み込みしてください。'
+                    notice.textContent='音源を読み込めませんでした。';showLoadingError('通信または音源の配置を確認して、再試行してください。')
                 });
                 playBtn.addEventListener('click', ()=> {
                     stopPreview();
