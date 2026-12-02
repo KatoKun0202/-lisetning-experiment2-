@@ -654,7 +654,7 @@
         <!-- 再生ボタンだけで刺激を一度提示し、再生完了後に評価欄を有効にする -->
         <section aria-labelledby="stimulus-heading">
             <h2 id="stimulus-heading">実験対象刺激（仮）</h2>
-            <div class="track-name">Inst_Choose Your Fighter.wav</div>
+            <div class="track-name">実験対象刺激</div>
             <audio id="audio" preload="metadata" src="./audio/Inst_Choose%20Your%20Fighter.wav"></audio>
             <div class="playrow">
                 <button class="play" id="playOnceButton" type="button" disabled>刺激を再生（1回）</button>
@@ -749,7 +749,7 @@
                 const stimulusId=experimentState.stimuli[experimentState.currentIndex];
                 audio.src=experimentState.audioByStimulus?.[stimulusId]||`./audio/${encodeURIComponent(stimulusId+'.wav')}`;
                 document.querySelector('#stimulus-heading').textContent=`実験対象刺激 ${experimentState.currentIndex+1} / ${experimentState.stimuli.length}`;
-                document.querySelector('.track-name').textContent=stimulusId
+                document.querySelector('.track-name').textContent='実験対象刺激'
             }
             let playbackStarted=false;
             let playbackFinished=false;
