@@ -655,7 +655,7 @@
         <section aria-labelledby="stimulus-heading">
             <h2 id="stimulus-heading">実験対象刺激（仮）</h2>
             <div class="track-name">実験対象刺激</div>
-            <audio id="audio" preload="metadata" src="./audio/Inst_Choose%20Your%20Fighter.wav"></audio>
+            <audio id="audio" preload="auto" src="./audio/Inst_Choose%20Your%20Fighter.wav"></audio>
             <div class="playrow">
                 <button class="play" id="playOnceButton" type="button" disabled>刺激を再生（1回）</button>
                 <span class="clock"><span id="currentTime">00:00.0</span> / <span id="duration">--:--.-</span></span>
@@ -753,7 +753,7 @@
             }
             let playbackStarted=false;
             let playbackFinished=false;
-            let progressFrame=0;
+            let progressFrame=0;let bufferingTimer=0;let bufferingTimer=0;
 
             // 秒数を分:秒の表示に変換
             const formatTime=seconds => {
@@ -792,6 +792,30 @@
 
             // 音源の長さを読み込んでから、1回だけ再生するボタンを有効にする
             audio.addEventListener('loadedmetadata', () => {
+                if(!audio.dataset.fullyBuffered){
+                    if(audio.dataset.buffering)return;
+                    audio.dataset.buffering='true';
+                    playOnceButton.disabled=true;
+                    playOnceButton.textContent='音源を読み込み中…';
+                    playStatus.textContent='音源全体を読み込んでいます。';
+                    const sourceUrl=audio.currentSrc;
+                    fetch(sourceUrl).then(response=>{
+                        if(!response.ok)throw new Error('音源の取得に失敗');
+                        return response.blob()
+                    }).then(blob=>{
+                        if(!blob.size)throw new Error('音源が空です');
+                        audio.dataset.fullyBuffered='true';
+                        audio.dataset.buffering='';
+                        audio.src=URL.createObjectURL(blob);
+                        audio.load()
+                    }).catch(()=>{
+                        audio.dataset.buffering='';
+                        playOnceButton.disabled=false;
+                        playOnceButton.textContent='音源を再読み込み';
+                        playStatus.textContent='音源全体を読み込めませんでした。ボタンから再試行してください。'
+                    });
+                    return
+                }
                 duration.textContent=formatTime(audio.duration);
                 durationRuler.textContent=formatTime(audio.duration);
                 updateProgress();
@@ -801,7 +825,7 @@
 
             // 再生開始後はボタンを無効にし、二度目の再生を防ぐ
             playOnceButton.addEventListener('click', async () => {
-                if(playbackStarted||playbackFinished)return;
+                if(playbackStarted||playbackFinished)return;if(!audio.dataset.fullyBuffered){audio.load();return}
                 playbackStarted=true;
                 playOnceButton.disabled=true;
                 playOnceButton.textContent='再生中…';
@@ -821,7 +845,7 @@
                 currentTime.textContent=formatTime(audio.currentTime);
                 updateProgress()
             });
-            audio.addEventListener('play', animateProgress);
+            audio.addEventListener('play',()=>{playbackStarted=true;playOnceButton.disabled=true;playOnceButton.textContent='再生中…';playStatus.textContent='刺激を再生しています。';animateProgress()});audio.addEventListener('playing',()=>{window.clearTimeout(bufferingTimer);bufferingTimer=0;playbackStarted=true;playOnceButton.disabled=true;playOnceButton.textContent='再生中…';playStatus.textContent='刺激を再生しています。'});const handleBufferWait=()=>{if(playbackStarted&&!playbackFinished&&!audio.paused){playStatus.textContent='音源の読み込み待ちです。しばらくお待ちください。';if(!bufferingTimer)bufferingTimer=window.setTimeout(()=>{bufferingTimer=0;if(playbackStarted&&!playbackFinished&&!audio.paused)audio.pause()},1500)}};audio.addEventListener('waiting',handleBufferWait);audio.addEventListener('stalled',handleBufferWait);
             audio.addEventListener('pause', stopProgress);audio.addEventListener('pause',()=>{if(!playbackStarted||playbackFinished||audio.ended)return;playbackStarted=false;playOnceButton.disabled=false;playOnceButton.textContent='続きから再生';playStatus.textContent=`再生が中断されました。${formatTime(audio.currentTime)}から再開できます。`});
             audio.addEventListener('ended', () => {
                 playbackFinished=true;
