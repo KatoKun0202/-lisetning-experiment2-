@@ -657,7 +657,7 @@
                 const baselineUrl=practiceState?.baselineAudioUrl||(baselineFile?`./audio/${encodeURIComponent(baselineFile)}`:audio.src);
                 if(baselineUrl){
                     audio.src=baselineUrl;
-                    document.querySelector('.track-name').textContent=baselineFile||'基準刺激'
+                    document.querySelector('.track-name').textContent='基準刺激'
                 }
                 // 選択範囲を試聴する音源を別に用意し、通常の再生位置を変えないようにした
                 const previewAudio=new Audio(audio.src);
