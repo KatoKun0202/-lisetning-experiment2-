@@ -747,7 +747,7 @@
             } catch(error) {}
             if(experimentState?.stimuli?.length){
                 const stimulusId=experimentState.stimuli[experimentState.currentIndex];
-                audio.src=experimentState.audioByStimulus?.[stimulusId]||`./audio/${encodeURIComponent(stimulusId+'.wav')}`;
+                const stimulusFileId=experimentState.audioFileIdByStimulus?.[stimulusId];const stimulusUrl=experimentState.audioByStimulus?.[stimulusId]||`./audio/${encodeURIComponent(stimulusId+'.wav')}`;if(stimulusFileId){experimentAudioUrl(stimulusFileId,stimulusUrl).then(url=>{audio.src=url;audio.load()}).catch(()=>{playStatus.textContent='音源を読み込めません。GASの音源API設定を確認してください。'})}else{audio.src=stimulusUrl}
                 document.querySelector('#stimulus-heading').textContent=`実験対象刺激 ${experimentState.currentIndex+1} / ${experimentState.stimuli.length}`;
                 document.querySelector('.track-name').textContent='実験対象刺激'
             }
