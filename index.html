@@ -645,7 +645,7 @@
                     const stimulusId=experimentState?.stimuli?.[experimentState.currentIndex]||'Inst_Choose Your Fighter';
                     document.querySelector('#stimulusId').value=stimulusId;document.querySelector('#stimulusId').closest('.field').hidden=true;
                     document.querySelector('.track-name').textContent='実験対象刺激';
-                    audio.src=experimentState?.audioByStimulus?.[stimulusId]||`./audio/${encodeURIComponent(stimulusId+'.wav')}`;
+                    const stimulusFileId=experimentState?.audioFileIdByStimulus?.[stimulusId];const stimulusUrl=experimentState?.audioByStimulus?.[stimulusId]||`./audio/${encodeURIComponent(stimulusId+'.wav')}`;if(stimulusFileId){experimentAudioUrl(stimulusFileId,stimulusUrl).then(url=>{audio.src=url;previewAudio.src=url;audio.load();previewAudio.load()}).catch(()=>{notice.textContent='音源を読み込めません。GASの音源API設定を確認してください。'})}else{audio.src=stimulusUrl}
                     previewAudio.src=audio.src;
                     audio.load();
                     previewAudio.load();
