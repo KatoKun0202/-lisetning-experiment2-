@@ -820,7 +820,7 @@
                 durationRuler.textContent=formatTime(audio.duration);
                 updateProgress();
                 playOnceButton.disabled=false;
-                playStatus.textContent='準備ができました。再生ボタンを押すと刺激が再生されます。'
+                playOnceButton.textContent='刺激を再生（1回）';playStatus.textContent='準備ができました。再生ボタンを押すと刺激が再生されます。'
             });
 
             // 再生開始後はボタンを無効にし、二度目の再生を防ぐ
@@ -859,7 +859,7 @@
             window.addEventListener('resize', updateProgress);
             audio.addEventListener('error', () => {
                 playOnceButton.disabled=true;
-                playStatus.textContent='音源ファイルを読み込めません。音源とHTMLの配置を確認してください。'
+                playbackStarted=false;window.clearTimeout(bufferingTimer);bufferingTimer=0;playOnceButton.disabled=false;playOnceButton.textContent=audio.dataset.fullyBuffered?'続きから再生':'音源を再読み込み';playStatus.textContent=audio.dataset.fullyBuffered?'音源再生中にエラーが発生しました。続きから再試行してください。':'音源を読み込めませんでした。ボタンから再試行してください。'
             });
 
             // 再生が終わり、両方の7件法に回答したときだけ確定できる
