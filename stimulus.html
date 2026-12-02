@@ -72,6 +72,17 @@
                 color:var(--ink)
             }
 
+            /* 音源の準備中に画面全体へローディング表示を重ねる */
+            .loading-overlay { position:fixed; inset:0; z-index:1000; display:grid; place-items:center; padding:24px; background:#f7f6fbf2; backdrop-filter:blur(3px) }
+            .loading-overlay[hidden] { display:none }
+            .loading-card { width:min(420px, 100%); padding:30px 26px; border:1px solid var(--line); border-radius:16px; background:var(--paper); box-shadow:0 12px 40px #2720441c; text-align:center }
+            .loading-spinner { width:42px; height:42px; margin:0 auto 18px; border:4px solid #e8e4f7; border-top-color:var(--violet); border-radius:50%; animation:loading-spin .8s linear infinite }
+            @keyframes loading-spin { to { transform:rotate(360deg) } }
+            .loading-card h2 { margin:0 0 8px; font-size:19px }
+            .loading-card p { margin:0; color:var(--muted); font-size:14px }
+            .loading-retry { margin-top:18px; padding:9px 16px; border:0; border-radius:8px; background:var(--violet); color:white; font:inherit; font-weight:700; cursor:pointer }
+            @media(prefers-reduced-motion:reduce) { .loading-spinner { animation-duration:1.8s } }
+
             /* 音源操作と選択一覧を読みやすく分けて表示 */
             section {
                 background:var(--paper);
@@ -642,6 +653,14 @@
     <script src="./gas-client.js"></script>
 </head>
 <body>
+    <div class="loading-overlay" id="loadingOverlay" role="status" aria-live="polite" aria-busy="true">
+        <div class="loading-card">
+            <div class="loading-spinner" id="loadingSpinner" aria-hidden="true"></div>
+            <h2 id="loadingTitle">音源を準備しています</h2>
+            <p id="loadingMessage">音源全体を読み込んでいます。読み込みが終わるまでお待ちください。</p>
+            <button class="loading-retry" id="loadingRetry" type="button" hidden>再試行</button>
+        </div>
+    </div>
     <!-- 刺激を一度だけ聴いて、2つの評価を回答する画面 -->
     <main>
         <p class="eyebrow">LISTENING EXPERIMENT · STIMULUS</p>
@@ -741,6 +760,17 @@
             const submitButton=document.querySelector('#submitButton');
             const submitStatus=document.querySelector('#submitStatus');
             const ratingForm=document.querySelector('#ratingForm');
+            const loadingOverlay=document.querySelector('#loadingOverlay');
+            const loadingSpinner=document.querySelector('#loadingSpinner');
+            const loadingTitle=document.querySelector('#loadingTitle');
+            const loadingMessage=document.querySelector('#loadingMessage');
+            const loadingRetry=document.querySelector('#loadingRetry');
+            function showLoading(message='音源全体を読み込んでいます。読み込みが終わるまでお待ちください。'){
+                loadingOverlay.hidden=false;loadingOverlay.setAttribute('aria-busy','true');loadingSpinner.hidden=false;loadingTitle.textContent='音源を準備しています';loadingMessage.textContent=message;loadingRetry.hidden=true
+            }
+            function hideLoading(){loadingOverlay.hidden=true;loadingOverlay.setAttribute('aria-busy','false')}
+            function showLoadingError(message){loadingOverlay.hidden=false;loadingOverlay.setAttribute('aria-busy','false');loadingSpinner.hidden=true;loadingTitle.textContent='音源を読み込めませんでした';loadingMessage.textContent=message;loadingRetry.hidden=false}
+            loadingRetry.addEventListener('click',()=>window.location.reload());
             let experimentState=null;
             try {
                 experimentState=JSON.parse(sessionStorage.getItem('listeningExperiment.state')||'null');
@@ -752,7 +782,7 @@
                 if(fileId&&!window.isLocalExperiment){
                     audio.removeAttribute('src');
                     audio.load();
-                    window.experimentAudioUrl(fileId,stimulusUrl).then(url=>{audio.src=url;audio.load()}).catch(()=>{playStatus.textContent='音源を読み込めませんでした。ページを再読み込みしてください。'})
+                    window.experimentAudioUrl(fileId,stimulusUrl).then(url=>{audio.src=url;audio.load()}).catch(()=>{showLoadingError('通信を確認して、もう一度お試しください。');playStatus.textContent='音源を読み込めませんでした。'})
                 } else audio.src=stimulusUrl;
                 document.querySelector('#stimulus-heading').textContent=`実験対象刺激 ${experimentState.currentIndex+1} / ${experimentState.stimuli.length}`;
                 document.querySelector('.track-name').textContent=`実験対象刺激 ${experimentState.currentIndex+1} / ${experimentState.stimuli.length}`
@@ -802,7 +832,7 @@
                 durationRuler.textContent=formatTime(audio.duration);
                 updateProgress();
                 playOnceButton.disabled=false;
-                playStatus.textContent='準備ができました。再生ボタンを押すと一度だけ再生されます。'
+                playStatus.textContent='準備ができました。再生ボタンを押すと一度だけ再生されます。';hideLoading()
             });
 
             // 再生開始後はボタンを無効にし、二度目の再生を防ぐ
@@ -841,7 +871,7 @@
             window.addEventListener('resize', updateProgress);
             audio.addEventListener('error', () => {
                 playOnceButton.disabled=true;
-                playStatus.textContent='音源を読み込めませんでした。ページを再読み込みしてください。'
+                showLoadingError('通信を確認して、もう一度お試しください。');playStatus.textContent='音源を読み込めませんでした。'
             });
 
             // 再生が終わり、両方の7件法に回答したときだけ確定できる
