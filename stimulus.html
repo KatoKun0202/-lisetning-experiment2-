@@ -648,7 +648,7 @@
         <h1>刺激を聴いて評価する</h1>
         <p class="intro">基準刺激と比較して、提示された刺激の人間らしさと、その判断への確信度を回答してください。</p>
         <div class="source">
-            <strong>再生について：</strong>再生ボタンを押すと刺激は一度だけ再生されます。再生中の一時停止、巻き戻し、再生し直しはできません。
+            <strong>再生について：</strong>再生ボタンを押すと刺激は一度だけ再生されます。再生中の一時停止、巻き戻し、中断時は現在位置から再開できます。
         </div>
 
         <!-- 再生ボタンだけで刺激を一度提示し、再生完了後に評価欄を有効にする -->
@@ -796,23 +796,23 @@
                 durationRuler.textContent=formatTime(audio.duration);
                 updateProgress();
                 playOnceButton.disabled=false;
-                playStatus.textContent='準備ができました。再生ボタンを押すと一度だけ再生されます。'
+                playStatus.textContent='準備ができました。再生ボタンを押すと刺激が再生されます。'
             });
 
             // 再生開始後はボタンを無効にし、二度目の再生を防ぐ
             playOnceButton.addEventListener('click', async () => {
-                if(playbackStarted)return;
+                if(playbackStarted||playbackFinished)return;
                 playbackStarted=true;
                 playOnceButton.disabled=true;
                 playOnceButton.textContent='再生中…';
-                playStatus.textContent='刺激を再生しています。再生が終わるまでお待ちください。';
+                playStatus.textContent='刺激を再生しています。中断した場合は現在位置から再開できます。';
                 try {
                     await audio.play()
                 } catch(error) {
                     playbackStarted=false;
                     playOnceButton.disabled=false;
-                    playOnceButton.textContent='刺激を再生（1回）';
-                    playStatus.textContent='音源を再生できませんでした。もう一度お試しください。'
+                    playOnceButton.textContent='続きから再生';
+                    playStatus.textContent=`再生が中断されました。${formatTime(audio.currentTime)}から再開できます。`
                 }
             });
 
@@ -822,7 +822,7 @@
                 updateProgress()
             });
             audio.addEventListener('play', animateProgress);
-            audio.addEventListener('pause', stopProgress);
+            audio.addEventListener('pause', stopProgress);audio.addEventListener('pause',()=>{if(!playbackStarted||playbackFinished||audio.ended)return;playbackStarted=false;playOnceButton.disabled=false;playOnceButton.textContent='続きから再生';playStatus.textContent=`再生が中断されました。${formatTime(audio.currentTime)}から再開できます。`});
             audio.addEventListener('ended', () => {
                 playbackFinished=true;
                 stopProgress();
