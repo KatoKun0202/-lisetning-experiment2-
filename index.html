@@ -643,8 +643,8 @@
                 if(inExperiment){
                     try{experimentState=JSON.parse(sessionStorage.getItem('listeningExperiment.state')||'null')}catch(error){}
                     const stimulusId=experimentState?.stimuli?.[experimentState.currentIndex]||'Inst_Choose Your Fighter';
-                    document.querySelector('#stimulusId').value=stimulusId;
-                    document.querySelector('.track-name').textContent=stimulusId;
+                    document.querySelector('#stimulusId').value=stimulusId;document.querySelector('#stimulusId').closest('.field').hidden=true;
+                    document.querySelector('.track-name').textContent='実験対象刺激';
                     audio.src=experimentState?.audioByStimulus?.[stimulusId]||`./audio/${encodeURIComponent(stimulusId+'.wav')}`;
                     previewAudio.src=audio.src;
                     audio.load();
