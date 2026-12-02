@@ -833,7 +833,7 @@
                     </fieldset>
                 </div>
                 <button class="primary" type="submit">基準刺激と操作練習へ進む</button>
-                <p class="small">入力情報と回答は、実験完了時にGoogleスプレッドシートへ保存されます。</p>
+                <p class="small">入力情報と回答は、実験完了時に保存されます。</p>
                 <p class="once-status" id="startStatus" role="status" aria-live="polite"></p>
             </section>
         </form>
@@ -883,10 +883,12 @@
                     }
                     sessionStorage.setItem('listeningExperiment.state',JSON.stringify({
                         participantInfo,experimentId:startResult.experimentId,prefix,
-                        baselineFile:experimentConfig.baseline.name,
-                        baselineAudioFileId:experimentConfig.baseline.fileId,baselineAudioUrl:experimentConfig.baseline.url,
+                        baselineFile:'baseline.wav',
+                        baselineAudioFileId:experimentConfig.baseline.fileId,
+                        baselineAudioUrl:experimentConfig.baseline.url,
                         stimuli:randomizedTargets.map(target=>target.id),
-                        audioByStimulus:Object.fromEntries(randomizedTargets.map(target=>[target.id,target.url])),audioFileIdByStimulus:Object.fromEntries(randomizedTargets.map(target=>[target.id,target.fileId])),
+                        audioByStimulus:Object.fromEntries(randomizedTargets.map(target=>[target.id,target.url])),
+                        audioFileIdByStimulus:Object.fromEntries(randomizedTargets.map(target=>[target.id,target.fileId])),
                         currentIndex:0,responses:[]
                     }));
                 } catch(error) {

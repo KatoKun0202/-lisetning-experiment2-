@@ -588,7 +588,7 @@
                 <h2 id="stimulus-heading">基準刺激</h2>
                 <div class="stimulus">
                     <div class="field">
-                        <div class="track-name">基準刺激：Inst_Choose Your Fighter.wav</div>
+                        <div class="track-name">基準刺激</div>
                     </div>
                     <div class="clock" id="durationBadge">音源を読み込み中…</div>
                 </div>
@@ -654,14 +654,25 @@
                 let practiceState=null;
                 try{practiceState=JSON.parse(sessionStorage.getItem('listeningExperiment.state')||'null')}catch(error){}
                 const baselineFile=practiceState?.baselineFile||pageParams.get('base');
-                const baselineFileId=practiceState?.baselineAudioFileId;const baselineUrl=practiceState?.baselineAudioUrl||(baselineFile?`./audio/${encodeURIComponent(baselineFile)}`:audio.src);
-                if(baselineUrl&&!baselineFileId){
+                const baselineUrl=practiceState?.baselineAudioUrl||(baselineFile?`./audio/${encodeURIComponent(baselineFile)}`:audio.src);
+                if(baselineUrl && (!practiceState?.baselineAudioFileId || window.isLocalExperiment)){
                     audio.src=baselineUrl;
                     document.querySelector('.track-name').textContent='基準刺激'
                 }
                 // 選択範囲を試聴する音源を別に用意し、通常の再生位置を変えないようにした
-                const previewAudio=new Audio(audio.src);if(baselineFileId){experimentAudioUrl(baselineFileId,baselineUrl).then(url=>{audio.src=url;audio.load();previewAudio.src=url;previewAudio.load();document.querySelector('.track-name').textContent='基準刺激'}).catch(()=>{document.querySelector('#notice').textContent='音源を読み込めません。GASの音源API設定を確認してください。'})}
+                const previewAudio=new Audio(audio.src);
                 previewAudio.preload='auto';
+                if(practiceState?.baselineAudioFileId && !window.isLocalExperiment){
+                    audio.removeAttribute('src');
+                    previewAudio.removeAttribute('src');
+                    window.experimentAudioUrl(practiceState.baselineAudioFileId, baselineUrl).then(url=>{
+                        audio.src=url;
+                        previewAudio.src=url;
+                        audio.load();
+                        previewAudio.load()
+                    }).catch(()=>{notice.textContent='基準刺激を読み込めませんでした。ページを再読み込みしてください.'});
+                    document.querySelector('.track-name').textContent='基準刺激を読み込み中…'
+                }
                 const currentTime=document.querySelector('#currentTime'), duration=document.querySelector('#duration'), durationBadge=document.querySelector('#durationBadge'), endRuler=document.querySelector('#endRuler');
                 const timeline=document.querySelector('#timeline'), bands=document.querySelector('#bands'), draft=document.querySelector('#draft'), playhead=document.querySelector('#playhead'), previewhead=document.querySelector('#previewhead');
                 const list=document.querySelector('#selectionList'), count=document.querySelector('#count'), resetBtn=document.querySelector('#resetBtn'), addBtn=document.querySelector('#addBtn'), notice=document.querySelector('#notice'), contextMenu=document.querySelector('#rangeContextMenu'), deleteContextRange=document.querySelector('#deleteContextRange');
@@ -980,7 +991,7 @@
                 audio.addEventListener('ended', ()=>playBtn.textContent='再生');
                 audio.addEventListener('error', ()=> {
                     durationBadge.textContent='音源を読み込めません';
-                    notice.textContent='音源ファイルを開けません。アプリのフォルダー構成を確認してください。'
+                    notice.textContent='音源を読み込めませんでした。ページを再読み込みしてください。'
                 });
                 playBtn.addEventListener('click', ()=> {
                     stopPreview();

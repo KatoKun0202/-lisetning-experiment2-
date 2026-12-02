@@ -1,8 +1,15 @@
-
-/* GAS WebアプリへJSONPで読み書きする共通処理 */
+/* ローカル起動時は同梱のローカルAPI、それ以外はGAS APIを使う */
 window.GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbz7cL536QjRLBjOBV62IkWCYIUe_ai5r6b28yOCXDtzHG9AYOfVP-FD53T8G2G_8D6c/exec';
 
-window.gasGet = function(action, parameters = {}) {
+window.isLocalExperiment = ['localhost', '127.0.0.1'].includes(location.hostname);
+
+window.gasGet = async function(action, parameters = {}) {
+    if (window.isLocalExperiment) {
+        const query = new URLSearchParams({action, ...parameters});
+        const response = await fetch(`/api?${query}`);
+        if (!response.ok) throw new Error('ローカル保存データを読み込めませんでした。');
+        return response.json();
+    }
     return new Promise((resolve, reject) => {
         if (!window.GAS_WEB_APP_URL || window.GAS_WEB_APP_URL.includes('PASTE_')) {
             reject(new Error('GASのウェブアプリURLが未設定です。gas-client.jsを設定してください。'));
@@ -26,7 +33,32 @@ window.gasGet = function(action, parameters = {}) {
     });
 };
 
+// Driveの共有URLはHTMLのダウンロード画面になるため、音声データを取得して再生用URLにする。
+window.experimentAudioUrl = async function(fileId, fallbackUrl) {
+    if (window.isLocalExperiment || !fileId) return fallbackUrl;
+    window._experimentAudioUrls = window._experimentAudioUrls || new Map();
+    if (window._experimentAudioUrls.has(fileId)) return window._experimentAudioUrls.get(fileId);
+    const result = await window.gasGet('audio', {fileId});
+    if (!result.ok || !result.base64) throw new Error(result.error || '音源データを取得できませんでした。');
+    const binary = atob(result.base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    const objectUrl = URL.createObjectURL(new Blob([bytes], {type: result.mimeType || 'audio/wav'}));
+    window._experimentAudioUrls.set(fileId, objectUrl);
+    return objectUrl;
+};
+
 window.gasPostAndWait = async function(payload, receiptToken = payload.token) {
+    if (window.isLocalExperiment) {
+        const response = await fetch('/api', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload)
+        });
+        const result = await response.json();
+        if (!response.ok || !result.ok) throw new Error(result.error || 'ローカル保存に失敗しました。');
+        return result.value;
+    }
     if (!window.GAS_WEB_APP_URL || window.GAS_WEB_APP_URL.includes('PASTE_')) {
         throw new Error('GASのウェブアプリURLが未設定です。gas-client.jsを設定してください。');
     }
@@ -46,20 +78,4 @@ window.gasPostAndWait = async function(payload, receiptToken = payload.token) {
         await new Promise(resolve => window.setTimeout(resolve, 700));
     }
     throw new Error('保存の確認に時間がかかっています。接続状態を確認して再試行してください。');
-};
-
-
-// Driveの共有URLは音声プレーヤーで再生できないため、GAS経由で音源データを取得してBlob URLにする。
-window.experimentAudioUrl = async function(fileId, fallbackUrl) {
-    if (!fileId) return fallbackUrl;
-    window._experimentAudioUrls = window._experimentAudioUrls || new Map();
-    if (window._experimentAudioUrls.has(fileId)) return window._experimentAudioUrls.get(fileId);
-    const result = await window.gasGet('audio', {fileId});
-    if (!result.ok || !result.base64) throw new Error(result.error || '音源データを取得できませんでした。');
-    const binary = atob(result.base64);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    const objectUrl = URL.createObjectURL(new Blob([bytes], {type: result.mimeType || 'audio/wav'}));
-    window._experimentAudioUrls.set(fileId, objectUrl);
-    return objectUrl;
 };

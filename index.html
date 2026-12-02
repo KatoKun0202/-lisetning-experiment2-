@@ -564,15 +564,15 @@
             <!-- 実験前の操作練習にも使えるよう、音源の再生と時間範囲の指定を同じ画面にまとめた -->
             <!-- 音源の再生、一時停止、再生位置の移動をまとめた部分 -->
             <section aria-labelledby="stimulus-heading">
-                <h2 id="stimulus-heading">刺激音源</h2>
+                <h2 id="stimulus-heading">音源を聴く</h2>
                 <div class="stimulus">
                     <div class="field">
                         <label for="stimulusId">刺激ID（CSVに出力）</label>
-                        <input id="stimulusId" class="text-input" value="Inst_Choose Your Fighter">
+                        <input id="stimulusId" class="text-input" value="基準刺激">
                     </div>
                     <div class="clock" id="durationBadge">音源を読み込み中…</div>
                 </div>
-                <div class="track-name">Inst_Choose Your Fighter.wav</div>
+                <div class="track-name">音源</div>
                 <!-- 音源ファイルを読み込む。srcはこのHTMLから見た音源の場所 -->
                 <audio id="audio" preload="metadata" src="./audio/Inst_Choose%20Your%20Fighter.wav"></audio>
                 <!-- 再生ボタンと現在時刻、音源の長さを表示 -->
@@ -643,12 +643,24 @@
                 if(inExperiment){
                     try{experimentState=JSON.parse(sessionStorage.getItem('listeningExperiment.state')||'null')}catch(error){}
                     const stimulusId=experimentState?.stimuli?.[experimentState.currentIndex]||'Inst_Choose Your Fighter';
-                    document.querySelector('#stimulusId').value=stimulusId;document.querySelector('#stimulusId').closest('.field').hidden=true;
-                    document.querySelector('.track-name').textContent='実験対象刺激';
-                    const stimulusFileId=experimentState?.audioFileIdByStimulus?.[stimulusId];const stimulusUrl=experimentState?.audioByStimulus?.[stimulusId]||`./audio/${encodeURIComponent(stimulusId+'.wav')}`;if(stimulusFileId){experimentAudioUrl(stimulusFileId,stimulusUrl).then(url=>{audio.src=url;previewAudio.src=url;audio.load();previewAudio.load()}).catch(()=>{notice.textContent='音源を読み込めません。GASの音源API設定を確認してください。'})}else{audio.src=stimulusUrl}
-                    previewAudio.src=audio.src;
-                    audio.load();
-                    previewAudio.load();
+                    document.querySelector('#stimulusId').value=stimulusId;
+                    document.querySelector('#stimulusId').closest('.field').hidden=true;
+                    document.querySelector('.track-name').textContent=`実験対象刺激 ${experimentState.currentIndex+1} / ${experimentState.stimuli.length}`;
+                    const stimulusUrl=experimentState?.audioByStimulus?.[stimulusId]||`./audio/${encodeURIComponent(stimulusId+'.wav')}`;
+                    const fileId=experimentState?.audioFileIdByStimulus?.[stimulusId];
+                    const setStimulusAudio=url=>{
+                        audio.src=url;
+                        previewAudio.src=url;
+                        audio.load();
+                        previewAudio.load()
+                    };
+                    if(fileId&&!window.isLocalExperiment){
+                        audio.removeAttribute('src');
+                        previewAudio.removeAttribute('src');
+                        audio.load();
+                        previewAudio.load();
+                        window.experimentAudioUrl(fileId,stimulusUrl).then(setStimulusAudio).catch(()=>{document.querySelector('#notice').textContent='音源を読み込めませんでした。ページを再読み込みしてください。'})
+                    } else setStimulusAudio(stimulusUrl);
                     document.querySelector('#exportBtn').hidden=true;
                     document.querySelector('#experimentTimer').hidden=false;
                     document.querySelector('#nextExperimentButton').hidden=false;
