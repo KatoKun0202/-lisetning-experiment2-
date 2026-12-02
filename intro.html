@@ -884,9 +884,9 @@
                     sessionStorage.setItem('listeningExperiment.state',JSON.stringify({
                         participantInfo,experimentId:startResult.experimentId,prefix,
                         baselineFile:experimentConfig.baseline.name,
-                        baselineAudioUrl:experimentConfig.baseline.url,
+                        baselineAudioFileId:experimentConfig.baseline.fileId,baselineAudioUrl:experimentConfig.baseline.url,
                         stimuli:randomizedTargets.map(target=>target.id),
-                        audioByStimulus:Object.fromEntries(randomizedTargets.map(target=>[target.id,target.url])),
+                        audioByStimulus:Object.fromEntries(randomizedTargets.map(target=>[target.id,target.url])),audioFileIdByStimulus:Object.fromEntries(randomizedTargets.map(target=>[target.id,target.fileId])),
                         currentIndex:0,responses:[]
                     }));
                 } catch(error) {
