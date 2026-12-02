@@ -1,5 +1,6 @@
+
 /* GAS WebアプリへJSONPで読み書きする共通処理 */
-window.GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbw_LpQnANLsjOcv-B26smZ8hrjatNj8HY-rykMgRhOKt0TDuJ66LFs2HhOkEmvOMiaB/exec';
+window.GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbz7cL536QjRLBjOBV62IkWCYIUe_ai5r6b28yOCXDtzHG9AYOfVP-FD53T8G2G_8D6c/exec';
 
 window.gasGet = function(action, parameters = {}) {
     return new Promise((resolve, reject) => {
