@@ -574,7 +574,7 @@
                 </div>
                 <div class="track-name">音源</div>
                 <!-- 音源ファイルを読み込む。srcはこのHTMLから見た音源の場所 -->
-                <audio id="audio" preload="metadata" src="./audio/Inst_Choose%20Your%20Fighter.wav"></audio>
+                <audio id="audio" preload="metadata" data-demo-src="./audio/Inst_Choose%20Your%20Fighter.wav"></audio>
                 <!-- 再生ボタンと現在時刻、音源の長さを表示 -->
                 <div class="playrow">
                     <button class="play" id="playBtn" type="button" disabled>再生</button><span class="clock"><span id="currentTime">00:00.0</span> / <span id="duration">--:--.-</span></span>
@@ -628,7 +628,7 @@
                 // HTML内の音源、再生ボタン、再生位置バーをJavaScriptから使えるように取得
                 const audio=document.querySelector('#audio'), playBtn=document.querySelector('#playBtn'), seek=document.querySelector('#seek');
                 // 選択範囲を試聴する音源を別に用意し、通常の再生位置を変えないようにした
-                const previewAudio=new Audio(audio.src);
+                const previewAudio=new Audio();
                 previewAudio.preload='auto';
                 const currentTime=document.querySelector('#currentTime'), duration=document.querySelector('#duration'), durationBadge=document.querySelector('#durationBadge'), endRuler=document.querySelector('#endRuler');
                 const timeline=document.querySelector('#timeline'), bands=document.querySelector('#bands'), draft=document.querySelector('#draft'), playhead=document.querySelector('#playhead'), previewhead=document.querySelector('#previewhead');
@@ -641,6 +641,7 @@
                 const nextExperimentButton=document.querySelector('#nextExperimentButton');
                 let experimentState=null, remainingSeconds=120, experimentInterval=0;
                 if(inExperiment){
+                    audio.preload='auto';
                     try{experimentState=JSON.parse(sessionStorage.getItem('listeningExperiment.state')||'null')}catch(error){}
                     const stimulusId=experimentState?.stimuli?.[experimentState.currentIndex]||'Inst_Choose Your Fighter';
                     document.querySelector('#stimulusId').value=stimulusId;
@@ -670,12 +671,20 @@
                         const m=Math.floor(remainingSeconds/60),s=remainingSeconds%60;
                         experimentTimer.textContent=`残り ${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`
                     };
-                    updateTimer();
-                    experimentInterval=window.setInterval(()=>{
-                        remainingSeconds--;
+                    // 音源を再生できるようになってから、範囲選択の2分間を計る
+                    experimentTimer.textContent='音源を準備しています…';
+                    audio.addEventListener('canplay', ()=>{
                         updateTimer();
-                        if(remainingSeconds<=0)finishExperimentRange()
-                    },1000)
+                        experimentInterval=window.setInterval(()=>{
+                            remainingSeconds--;
+                            updateTimer();
+                            if(remainingSeconds<=0)finishExperimentRange()
+                        },1000)
+                    }, {once:true})
+                }
+                else {
+                    audio.src=audio.dataset.demoSrc;
+                    previewAudio.src=audio.dataset.demoSrc
                 }
                 // 秒数を分:秒の形に直して画面に表示
                 const fmt=t=> {
